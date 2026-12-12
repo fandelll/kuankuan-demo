@@ -271,7 +271,7 @@ function locationNotes(container){
  saved[placing]={page,x:Math.min(94,Math.max(1,100*(e.clientX-rect.left)/rect.width)),y:Math.min(100,Math.max(0,sourceY))};try{localStorage.setItem(key,JSON.stringify(saved))}catch{}placing=null;draw()});
  mark();
 }
-function note(){const model=$('mode').value==='model';$('modeNote').textContent=model?(configured?'真实模式会将本款图片、资料和咨询发送给 OpenAI。':'未检测到 OPENAI_API_KEY。设置后重启工作台。'):'内置参考页快照与样例参数；样例执行器使用规则。';$('image').hidden=$('sku').value!=='upload';$('sample').hidden=!$('image').hidden;if($('image').hidden)$('sample').src='runtime/assets/'+$('sku').value+'-base.webp';const image=$('empty').querySelector('img');image.hidden=!$('image').hidden;image.src=$('sample').src}
+function note(){const model=$('mode').value==='model';$('modeNote').textContent=model?(configured?'真实模式会将本款图片、资料和咨询发送给 OpenAI。':'未检测到 OPENAI_API_KEY。设置后重启工作台。'):'内置参考页快照与样例参数；样例执行器使用规则。';$('image').hidden=$('sku').value!=='upload';$('sample').hidden=!$('image').hidden;if(!selectingSource && area!=='revise' && $('image').hidden)$('sample').src='runtime/assets/'+$('sku').value+'-base.webp';const image=$('empty').querySelector('img');image.hidden=!$('image').hidden;if($('sample').hasAttribute('src'))image.src=$('sample').src}
 $('sku').onchange=()=>{if($('sku').value==='upload')$('mode').value='model';note()};$('mode').onchange=note;
 async function post(body){if(busy)return;busy=true;operation=body.op;layout();$('setupNotice').textContent=choosing?'正在分析商品资料并生成页面…':'';$('message').textContent='执行中，请稍候…';document.querySelectorAll('button:not(dialog button)').forEach(b=>b.disabled=true);
 const stop=['revise','resume'].includes(body.op)?watchGround(body):null;
@@ -692,7 +692,7 @@ $('confirmSource').onclick=async()=>{
   if(useModel&&$('sourceKind').value==='original'){
    try{tiles=await readingTiles(sourceImages)}catch(e){$('sourceStatus').textContent='读取长图失败，请重新选择文件。';return}
   }
-  $('confirmSource').textContent='正在准备咨询工作区…';
+  $('confirmSource').textContent='正在导入商品原图…';
   const name=$('sourceName').value.trim()||'未命名商品';if(!sourceImages.length){$('sourceStatus').textContent='请选择商品页截图。';return}post({op:'import',example:pages.length===1&&pages[0].file===demoFile?'izzue':null,references,tiles,originalArt:$('sourceKind').value==='original',restore:$('sourceKind').value==='screen',mode:useModel?'model':'sample',name,platform:$('shopPlatform').value,screenText,images:sourceImages,facts:$('sourceFacts').value}).finally(()=>{$('confirmSource').textContent='下一步：导入咨询'})};
 const garmentQuestions = [
   '尺码表里 2XL 胸围写着 58 厘米，是平铺量的宽度，还是绕一圈的长度？',
@@ -964,11 +964,12 @@ function layout(){
   if(revision){names.unshift('导入原页');index++;if(run?.restoreRequired)index=0}
   $('steps').innerHTML=names.map((name,i)=>'<li '+(i===index?'aria-current="step"':i<index?'class="done"':'')+'><span>'+(i<index?'✓':i+1)+'</span>'+name+'</li>').join('');
  $('comparison').hidden=choosing||area!=='revise'||active!=='check'||!(run?.proposalBase||run?.versions?.length>1);
-  $('setup').hidden=!choosing;
+  $('setup').hidden=!choosing||revision;
+  if(choosing&&!revision)note();
   $('panel').hidden=choosing;
 
   $('closeSetup').hidden=!run;
-  $('empty').hidden=!choosing;
+  $('empty').hidden=!choosing||revision;
   $('preview').hidden=choosing||(revision&&active==='check'&&run?.versions?.length>1);
   $('history').hidden=choosing || (run?.versions.length||0)<2;
   $('context').textContent=choosing?'':run.name;
