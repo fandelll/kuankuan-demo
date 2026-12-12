@@ -43,6 +43,7 @@ self.onmessage=({data})=>{queue=queue.then(async()=>{
   let py,handler;
   try{
     py=await (ready ||= start());
+    if(data.path==='/warmup'){postMessage({id:data.id,status:200,json:'{}'});return}
     handler=py.globals.get('dispatch');
     const json=handler(data.path,data.body);
     if(data.path==='/api/run')await sync(py,false);

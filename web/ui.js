@@ -566,7 +566,7 @@ function renderPages(){
   preview.append(grid);
   selectedPages.forEach((page,i)=>{
     const figure=document.createElement('figure'), caption=document.createElement('figcaption');
-    const img=new Image();img.src=page.url;img.alt='第 '+(i+1)+' 张截图';
+    const img=new Image();img.src=page.thumbnail||page.url;img.alt='第 '+(i+1)+' 张截图';
     img.style.cssText='height:180px;object-fit:contain;background:#f6f6f8';
     caption.textContent=(i+1)+' / '+selectedPages.length+' · '+page.file.name;
     const remove=document.createElement('button');remove.className='quiet';remove.textContent='移除';remove.disabled=!!pendingBatches;
@@ -692,7 +692,8 @@ $('confirmSource').onclick=async()=>{
   if(useModel&&$('sourceKind').value==='original'){
    try{tiles=await readingTiles(sourceImages)}catch(e){$('sourceStatus').textContent='读取长图失败，请重新选择文件。';return}
   }
-  const name=$('sourceName').value.trim()||'未命名商品';if(!sourceImages.length){$('sourceStatus').textContent='请选择商品页截图。';return}post({op:'import',example:pages.length===1&&pages[0].file===demoFile?'izzue':null,references,tiles,originalArt:$('sourceKind').value==='original',restore:$('sourceKind').value==='screen',mode:useModel?'model':'sample',name,platform:$('shopPlatform').value,screenText,images:sourceImages,facts:$('sourceFacts').value})};
+  $('confirmSource').textContent='正在准备咨询工作区…';
+  const name=$('sourceName').value.trim()||'未命名商品';if(!sourceImages.length){$('sourceStatus').textContent='请选择商品页截图。';return}post({op:'import',example:pages.length===1&&pages[0].file===demoFile?'izzue':null,references,tiles,originalArt:$('sourceKind').value==='original',restore:$('sourceKind').value==='screen',mode:useModel?'model':'sample',name,platform:$('shopPlatform').value,screenText,images:sourceImages,facts:$('sourceFacts').value}).finally(()=>{$('confirmSource').textContent='下一步：导入咨询'})};
 const garmentQuestions = [
   '尺码表里 2XL 胸围写着 58 厘米，是平铺量的宽度，还是绕一圈的长度？',
   '这件开衫的面料成分是什么？',
@@ -736,9 +737,16 @@ function showProduct(item) {
   draw();
 }
 let demoFile=null;
-const importStart=document.createElement('div');
-importStart.setAttribute('aria-hidden','true');
-$('steps').before(importStart);
+let samplePage;
+function loadSamplePage(){
+  if(!samplePage)samplePage=(async()=>{
+    const response=await fetch('runtime/assets/izzue-original.jpg');
+    if(!response.ok)throw Error('案例原图读取失败，请重试。');
+    const file=new File([await response.blob()],'IZZUE-针织开衫-原始详情页.jpg',{type:'image/jpeg'});
+    return {file,url:await readImage(file),size:file.size,lines:[],thumbnail:'web/sample-thumb.webp'};
+  })().catch(error=>{samplePage=null;throw error});
+  return samplePage;
+}
 let loadingExample=false;
 async function prepareSampleImport(){
   if(busy||loadingExample||pendingBatches)return;
@@ -752,13 +760,17 @@ async function prepareSampleImport(){
   $('sourceForm').closest('aside')?.scrollTo(0,0);
   $('steps').tabIndex=-1;
   $('steps').focus({preventScroll:true});
-  importStart.scrollIntoView({block:'start',behavior:'instant'});
-  $('sourceStatus').textContent='正在读取案例素材…';
+  const form=$('sourceForm');
+  form.style.scrollMarginTop=($('steps').offsetHeight+12)+'px';
+  form.scrollIntoView({block:'start',behavior:'instant'});
+  const next=$('confirmSource');
+  next.disabled=true;
+  next.textContent='正在载入案例原图…';
+  $('sourceStatus').textContent=next.textContent;
+  window.dispatchEvent(new Event('prepare-review'));
   try{
-    const response=await fetch('runtime/assets/izzue-original.jpg');
-    if(!response.ok)throw Error('案例原图读取失败，请重试。');
-    const file=new File([await response.blob()],'IZZUE-针织开衫-原始详情页.jpg',{type:'image/jpeg'});
-    const page=await preparePage(file,false);
+    const page=await loadSamplePage();
+    const file=page.file;
     if(busy||pendingBatches||revision!==fileSelection||run!==previousRun)return;
     fileSelection++;
     demoFile=file;
@@ -773,7 +785,7 @@ async function prepareSampleImport(){
     $('sourceStatus').textContent='已填入案例素材。此案例在本地生成，不消耗模型 token。';
 
   }catch(err){$('sourceStatus').textContent=err.message||'案例素材读取失败，请重试。';return}
-  finally{loadingExample=false;tryExample.disabled=false}
+  finally{loadingExample=false;tryExample.disabled=false;next.textContent='下一步：导入咨询';next.disabled=!sourceImages.length||pendingBatches>0}
   caseStatus.textContent='';
 }
 const caseMode = false;
@@ -812,6 +824,13 @@ tryExample.textContent='用这组素材试试';
 tryExample.className='try-comparison';
 tryExample.onclick=prepareSampleImport;
 gallery.append(tryExample,caseStatus);
+const sampleObserver=new IntersectionObserver(entries=>{
+  if(entries.some(entry=>entry.isIntersecting)){
+    sampleObserver.disconnect();
+    loadSamplePage().catch(()=>{});
+  }
+});
+sampleObserver.observe(gallery);
 if((location.hash==='#sample-gallery'||new URLSearchParams(location.search).get('view')==='cases'))requestAnimationFrame(()=>jumpTo(gallery));
 
 async function resumeOwn() {

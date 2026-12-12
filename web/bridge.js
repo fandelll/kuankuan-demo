@@ -1,7 +1,7 @@
 // The static demo runs the same local Python rules in a private browser worker.
 (() => {
   const networkFetch = window.fetch.bind(window);
-  const workerURL = new URL('web/review-worker.js', document.baseURI);
+  const workerURL = new URL('web/review-worker.js?rev=fast', document.baseURI);
   let worker, nextId = 0;
   const requests = new Map();
   function failAll() {
@@ -27,6 +27,7 @@
       worker.postMessage({id,path,body});
     });
   }
+  window.addEventListener('prepare-review',()=>request('/warmup','').catch(()=>{}),{once:true});
   window.fetch = async function(input, options={}) {
     if (typeof input !== 'string' || !input.startsWith('/api/')) return networkFetch(input, options);
     if (input === '/api/status') return Response.json({configured:false});
