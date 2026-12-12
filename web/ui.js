@@ -741,8 +741,6 @@ async function prepareSampleImport(){
   finally{loadingExample=false;tryExample.disabled=false}
   caseStatus.textContent='';
 }
-$('introCopy').textContent='上传商品详情页和客服记录，看看买家经常在问什么，再决定详情页该补充哪些说明。';
-
 const caseMode = false;
 $('steps').hidden = false;
 $('workNav').style.display = 'none';
@@ -754,16 +752,11 @@ gallery.tabIndex = -1;
 gallery.setAttribute('aria-labelledby','sample-gallery-title');
 gallery.classList.add('size-comparison');
 gallery.innerHTML = `<h2 id="sample-gallery-title">IZZUE 开衫 · 尺码表修订对比</h2>
-<p class="buyer-question">试用案例含 18 条模拟咨询，涉及胸围量法、洗护和收纳。下图展示尺码表的一处修改。</p>
+<ul class="demo-points"><li>买家反复问：2XL 的 58 厘米是平铺宽度，还是整圈胸围？</li><li>原表只有数值。商家确认量法后，在对应尺码表下补上一句说明。</li></ul>
 <div class="size-pair">
-<figure><figcaption>改动前</figcaption><div class="sample-scroll" tabindex="0" aria-label="滚动查看原版"><img loading="lazy" width="1200" height="20476" src="runtime/assets/izzue-original.jpg" alt="开衫原版完整长图"></div></figure>
-<figure><figcaption>改动后</figcaption><div class="sample-scroll" tabindex="0" aria-label="滚动查看更新版"><img loading="lazy" width="1200" height="20630" src="runtime/assets/izzue-revised.jpg" alt="开衫更新版完整长图，尺码表下已加入胸围测量说明"></div></figure></div>`;
+<figure><figcaption>改动前</figcaption><img width="820" height="545" src="web/size-original.webp" alt="原尺码表，2XL 胸围为 58"></figure>
+<figure><figcaption>改动后</figcaption><div class="sample-change"><img width="820" height="545" src="web/size-revised.webp" alt="尺码表下新增说明：2XL 平铺胸宽为 58 厘米，从左腋下量至右腋下。"><span aria-hidden="true"></span></div></figure></div>`;
 document.querySelector('main').append(gallery);
-for(const pane of gallery.querySelectorAll('.sample-scroll')){
- const image=pane.querySelector('img');
- const locate=()=>{pane.scrollTop=7562*image.clientWidth/1200-pane.clientHeight*.65};
- if(image.complete&&image.naturalWidth)locate();else image.addEventListener('load',locate,{once:true});
-}
 const caseStatus = document.createElement('p');
 caseStatus.setAttribute('role','status');
 const previewLink = document.createElement('a');
@@ -784,7 +777,7 @@ tryExample.textContent='用这组素材试试';
 tryExample.className='try-comparison';
 tryExample.onclick=prepareSampleImport;
 gallery.append(tryExample,caseStatus);
-if(new URLSearchParams(location.search).get('view')==='cases')requestAnimationFrame(()=>jumpTo(gallery));
+if((location.hash==='#sample-gallery'||new URLSearchParams(location.search).get('view')==='cases'))requestAnimationFrame(()=>jumpTo(gallery));
 
 async function resumeOwn() {
   try {
@@ -1153,6 +1146,10 @@ function bindChangeLocator(comparison,left,right,changes,ready){
  returnToChange=null;
  const savedIndex=changes.findIndex(change=>(change.target.dataset.target??String(change.module))===targetKey);
  locate(Math.max(0,savedIndex));
+ requestAnimationFrame(()=>{if(comparison.isConnected)navigation.scrollIntoView({block:'nearest',behavior:'instant'})});
+ const observer=new ResizeObserver(()=>{if(right.isConnected)locate(selected);else observer.disconnect()});
+ observer.observe(right);observer.observe(left);
+ comparison.querySelectorAll('.original-pages').forEach(page=>observer.observe(page));
  ready.then(()=>requestAnimationFrame(()=>{if(right.isConnected)locate(selected)}));
 }
 function pairedChanges(left,right,blocks,original){

@@ -1,19 +1,23 @@
-const cdn = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
+const primaryCDN = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 let ready, queue = Promise.resolve();
 async function start(){
-  importScripts(cdn+'pyodide.js');
-  const py = await loadPyodide({indexURL:cdn});
-  const [archive] = await Promise.all([
-    fetch(new URL('runtime.zip',self.location.href)).then(r=>{if(!r.ok)throw Error('案例组件下载失败');return r.arrayBuffer()}),
-    py.loadPackage(['sqlite3','hashlib','ssl'])
+  async function runtimeFrom(cdn){
+    importScripts(cdn+'pyodide.js');
+    const py=await loadPyodide({indexURL:cdn});
+    await py.loadPackage(['sqlite3','hashlib','ssl']);
+    return py;
+  }
+  const [py,archive]=await Promise.all([
+    runtimeFrom(primaryCDN).catch(()=>runtimeFrom('https://fastly.jsdelivr.net/pyodide/v0.27.7/full/')),
+    fetch(new URL('runtime.zip',self.location.href)).then(r=>{if(!r.ok)throw Error('案例组件下载失败');return r.arrayBuffer()})
   ]);
   py.unpackArchive(archive,'zip',{extractDir:'/work'});
   py.FS.mkdirTree('/work/assets');
-  for(const name of ['izzue-original.jpg','pack-base.webp','pack-hero.webp','sling-base.webp','sling-hero.webp']){
+  await Promise.all(['izzue-original.jpg','pack-base.webp','pack-hero.webp','sling-base.webp','sling-hero.webp'].map(async name=>{
     const r=await fetch(new URL('../runtime/assets/'+name,self.location.href));
     if(!r.ok)throw Error('案例图片下载失败');
     py.FS.writeFile('/work/assets/'+name,new Uint8Array(await r.arrayBuffer()));
-  }
+  }));
   py.FS.mkdirTree('/sessions');
   py.FS.mount(py.FS.filesystems.IDBFS,{},'/sessions');
   await sync(py,true);
