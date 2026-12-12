@@ -1,0 +1,25 @@
+{
+  "pack": [
+    {
+      "platform": "京东",
+      "title": "京东 · 米家通勤双肩包（9成新商品页）",
+      "url": "https://item.jd.com/product/O7CxzoS-rA5_gBXP_9sHrw.html",
+      "topics": [
+        "通勤电脑包"
+      ],
+      "scene": "随身携带电脑",
+      "answerPattern": "商品标题注明通勤和电脑使用场景；未核实适配尺寸。",
+      "mode": "公开商品页快照"
+    }
+  ],
+  "sling": [],
+  "apparel": [
+    {
+      "platform": "品牌官网",
+      "title": "优衣库台湾 · 上衣尺寸测量指南",
+      "url": "https://faq-tw.uniqlo.com/pkb_Home_UQ_TW?id=kA0Ie000000TOJq&l=zh_TW",
+      "scene": "上衣尺码测量",
+      "answerPattern": "用一张示意图说明测量对象，文字标出两端取点的位置。适合借鉴尺码表附近的说明形式。"
+    }
+  ]
+}
