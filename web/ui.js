@@ -647,9 +647,34 @@ async function readingTiles(pages){
  }
  return tiles;
 }
+function chooseOnlineImport(){
+  const dialog=document.createElement('dialog');
+  dialog.className='model-choice';
+  dialog.setAttribute('aria-labelledby','modelChoiceTitle');
+  dialog.innerHTML=`<form method="dialog">
+    <h2 id="modelChoiceTitle">用哪种方式核对这款商品？</h2>
+    <h3>用真实模型读图和核对</h3>
+    <p>下载项目并解压，在项目文件夹打开终端，运行下面的命令。按提示输入自己的 OpenAI API Key，再在本地页面上传商品。模型费用由该 Key 承担。</p>
+    <pre><code>python3 runtime/app.py --live</code></pre>
+    <a class="model-download" href="https://github.com/fandelll/kuankuan-demo/archive/refs/heads/main.zip">下载本地项目 ZIP</a>
+    <h3>在网页上试用</h3>
+    <p>保留刚选的素材，用本地规则整理咨询和生成修订，免 Key。陌生商品的识别能力有限。</p>
+    <div class="actions"><button value="rules">继续使用本地规则</button><button class="quiet" value="back" autofocus>返回</button></div>
+  </form>`;
+  document.body.append(dialog);
+  return new Promise(resolve=>{
+    dialog.addEventListener('close',()=>{
+      const accepted=dialog.returnValue==='rules';
+      dialog.remove();
+      resolve(accepted);
+    },{once:true});
+    dialog.showModal();
+  });
+}
 $('confirmSource').onclick=async()=>{
   if(pendingBatches||busy)return;
   const pages=selectedPages.slice();
+  if(!hasExampleArt() && !(await chooseOnlineImport()))return;
   const useModel=!hasExampleArt()&&configured&&$('liveImport').checked;
   if(!useModel&&!hasExampleArt()){
     picker.disabled=true;$('confirmSource').disabled=true;
