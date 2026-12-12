@@ -495,7 +495,7 @@ async function suggestName(url, fileName, ticket){
       if(titled)suggestion=titled[1];
     }catch{}
   }
-  if(ticket===fileSelection&&!$('sourceName').value.trim())$('sourceName').value=suggestion;
+  if(ticket===fileSelection&&!$('sourceName').value.trim()){$('sourceName').value=suggestion;updateSourceSwitch()}
 }
 let importing=true, selectingSource=true, sourceImages=[], screenText=[], fileSelection=0;
 function openSource(){
@@ -538,7 +538,17 @@ function viewSourceFile(file){
 function hasExampleArt(){
   return selectedPages.some(page=>page.file===demoFile);
 }
+function updateSourceSwitch(){
+  if(!selectingSource)return;
+  const selected=selectedPages.length>0;
+  $('productTools').hidden=!selected;
+  $('switch').hidden=!selected;
+  $('switch').disabled=busy||pendingBatches>0;
+  $('context').textContent=selected?($('sourceName').value.trim()||selectedPages[0].file.name):'';
+}
+$('sourceName').addEventListener('input',updateSourceSwitch);
 function renderPages(){
+  updateSourceSwitch();
   $('liveChoice').hidden=!configured||hasExampleArt();
   if(typeof DataTransfer==='function'){
     const selection=new DataTransfer();
@@ -902,7 +912,7 @@ function layout(){
   if (caseMode && selectingSource) $('sourcePreview').textContent='选择案例后可预览商品详情页。';
   if(selectingSource){
     for(const id of ['setup','empty','preview','comparison','panel','history'])$(id).hidden=true;
-    $('overviewBtn')?.remove();$('context').textContent='';
+    $('overviewBtn')?.remove();updateSourceSwitch();
     $('canvasTitle').textContent='原始商品详情页';$('canvasTip').textContent='原图预览';$('useLast').hidden=caseMode || !localStorage.getItem('kk-last-own');$('useLast').textContent='继续上次的商品';
     $('steps').innerHTML='<li aria-current="step"><span>1</span>导入原页</li><li><span>2</span>导入咨询</li><li><span>3</span>Agent 核对与执行</li><li><span>4</span>确认修订</li>';return
   }
